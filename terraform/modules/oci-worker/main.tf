@@ -1,6 +1,23 @@
 locals {
-  subnet_cidr = cidrsubnet(var.vcn_cidr, 8, 1) # /16 + 8 bits = /24; index 1 → 10.10.1.0/24
-  common_tags = { project = "cloud-k8s", managed_by = "terraform" }
+  subnet_cidr         = cidrsubnet(var.vcn_cidr, 8, 1) # /16 + 8 bits = /24; index 1 → 10.10.1.0/24
+  common_tags         = { project = "cloud-k8s", managed_by = "terraform" }
+  availability_domain = data.oci_identity_availability_domains.this.availability_domains[0].name
+  shape               = "VM.Standard.A1.Flex"
+  image_id            = data.oci_core_images.ubuntu.images[0].id
+}
+
+data "oci_identity_availability_domains" "this" {
+  compartment_id = var.tenancy_ocid
+}
+
+data "oci_core_images" "ubuntu" {
+  compartment_id           = var.compartment_ocid
+  operating_system         = "Canonical Ubuntu"
+  operating_system_version = "24.04"
+  shape                    = local.shape
+  state                    = "AVAILABLE"
+  sort_by                  = "TIMECREATED"
+  sort_order               = "DESC"
 }
 
 resource "oci_core_vcn" "this" {
@@ -101,5 +118,35 @@ resource "oci_core_security_list" "this" {
       code = 4
     }
   }
+}
+
+resource "oci_core_instance" "this" {
+  for_each = var.workers
+
+  display_name        = each.key
+  shape               = local.shape
+  freeform_tags       = local.common_tags
+  compartment_id      = var.compartment_ocid
+  availability_domain = local.availability_domain
+
+  source_details {
+    source_type             = "image"
+    source_id               = local.image_id
+    boot_volume_size_in_gbs = each.value.boot_volume_gb
+  }
+
+  shape_config {
+    memory_in_gbs = each.value.memory_in_gbs
+    ocpus         = each.value.ocpus
+  }
+
+  create_vnic_details {
+    freeform_tags    = local.common_tags
+    hostname_label   = each.key
+    subnet_id        = oci_core_subnet.this.id
+    assign_public_ip = true
+  }
+
+  metadata = { ssh_authorized_keys = var.ssh_public_key }
 }
 

@@ -1,3 +1,13 @@
+variable "tenancy_ocid" {
+  type        = string
+  description = "OCID of the tenancy, used to look up availability domains"
+}
+
+variable "compartment_ocid" {
+  type        = string
+  description = "OCID of the compartment for module resources."
+}
+
 variable "workers" {
   description = "Worker VMs: name => shape parameters. Always Free A1 total: 2 OCPU, 12 GB, 200 GB disk"
   type = map(object({
@@ -14,11 +24,14 @@ variable "workers" {
     condition     = sum([for w in values(var.workers) : w.memory_in_gbs]) <= 12
     error_message = "Total memory exceeds the Always Free A1 limit (12)."
   }
-}
-
-variable "compartment_ocid" {
-  type        = string
-  description = "OCID of the compartment for module resources."
+  validation {
+    condition     = alltrue([for w in values(var.workers) : w.boot_volume_gb >= 50])
+    error_message = "Every worker boot volume must be at least 50 GB (OCI minimum)."
+  }
+  validation {
+    condition     = sum([for w in values(var.workers) : w.boot_volume_gb]) <= 200
+    error_message = "Total boot volume size exceeds the Always Free limit (200 GB)."
+  }
 }
 
 variable "name_prefix" {
