@@ -1,6 +1,6 @@
 # 0003. Terraform state in OCI Object Storage
 
-**Status:** Accepted
+**Status:** accepted
 
 ## Context
 
@@ -18,5 +18,5 @@ The state is kept in OCI Object Storage (Always Free, no expiry) through the nat
 
 - The state does not depend on the temporary clouds.
 - No credentials in the backend configuration; one secret (the API key) serves both the provider and the backend.
-- Verified: whether OCI Object Storage honours `If-None-Match` as the backend expects. Tested: two parallel `terraform aply` and  `terraform plan` runs.
+- Locking verified: a first `terraform apply` held the lock while waiting for confirmation; a second run in parallel failed with `Error acquiring the state lock` (HTTP 412 `IfNoneMatchFailed`), so OCI Object Storage honours `If-None-Match`.
 - Rebuilding from scratch needs the bootstrap order: comment out the backend, apply with local state, restore the backend, migrate.

@@ -45,6 +45,9 @@ A step with manual actions (console, keys, sign-ups) also updates the local manu
 ## Open decisions
 - Second proxy: AmneziaWG (proposal: an "L7 proxy + L3 VPN" pair) or Hysteria2 — decide before step 7.4
 
+Decided:
+- Oracle account stays on **Free Tier** after the trial ends (2026-12-17), no upgrade to Pay As You Go: a card charge is worse than a reclaimed VM. Quotas (step 1.3) keep A1 at 2 OCPU / 12 GB. Idle reclamation needs CPU p95, network and memory all < 20% for 7 days — a working Kubernetes node keeps memory above 20% (1.2 GB of 6 GB); no synthetic load.
+
 ---
 
 ## Stages
@@ -67,7 +70,7 @@ A step with manual actions (console, keys, sign-ups) also updates the local manu
 - [x] **1.4** bootstrap: state bucket in OCI Object Storage (versioning)
 - [x] **1.5** `terraform/envs/lab/`: native `oci` backend (ADR-0003); migrate bootstrap state into the bucket
 - [x] **1.6** Locking test: a first `apply` holds the lock at the confirmation prompt, a second run fails on the lock
-- [ ] **1.7** Module `oci-worker`: VCN, subnet, security list (51820/udp + proxy ports), 2 × A1
+- [ ] **1.7** Module `oci-worker`: VCN, subnet, internet gateway, route table, security list (51820/udp + proxy ports), 2 × A1
 - [ ] **1.8** AWS: enable the opt-in region eu-south-2; Terraform access with temporary credentials (role/session, no long-lived keys); module `aws-worker`: VPC, security group, 1 VM
 - [ ] **1.9** Outputs: names, public and private IPs
 
@@ -79,7 +82,7 @@ A step with manual actions (console, keys, sign-ups) also updates the local manu
 - [ ] **2.5** vps1 — into NetBox by hand or via Terraform (it is not created by Terraform)
 
 ### 3. Ansible — node preparation
-- [ ] **3.1** Role `wireguard`: mesh between all nodes, keys in Ansible Vault
+- [ ] **3.1** Role `wireguard`: mesh between all nodes, keys in Ansible Vault; then close public SSH (`ssh_allowed_cidrs = []`, SSH only over wg0)
 - [ ] **3.2** Role `base`: users and SSH hardening (based on `admin_user`)
 - [ ] **3.3** Role `base`: firewall (based on `firewall`) — k8s ports, wg0 and Calico interfaces trusted
 - [ ] **3.4** Role `base`: swap off, `overlay`/`br_netfilter` modules, sysctl, containerd (`SystemdCgroup = true`), chrony
